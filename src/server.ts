@@ -1,12 +1,3 @@
-/**
- * Remote HTTP server entry point for oura-mcp.
- * Exposes the same Oura MCP tools over Streamable HTTP transport
- * so any Claude client (Desktop, phone, work machine) can connect via URL.
- *
- * Usage: OURA_PERSONAL_ACCESS_TOKEN=xxx node build/server.js
- * Listens on PORT (default 3000).
- */
-
 import { config as dotenvConfig } from 'dotenv';
 import { remoteAuthConfig } from './remote_auth.js';
 import { createHttpServer } from './http_server.js';

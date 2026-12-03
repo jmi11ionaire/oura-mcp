@@ -45,17 +45,6 @@ const documentId = z.string()
 
 const emptyInputShape: Record<string, z.ZodTypeAny> = {};
 
-const dateCollectionInputShape: Record<string, z.ZodTypeAny> = {
-  startDate: dateOrDateTime.optional().describe('Inclusive start date or datetime. Defaults to 7 days ago when no date range or nextToken is provided.'),
-  endDate: dateOrDateTime.optional().describe(
-    'End date or datetime. Oura semantics vary by endpoint: daily_activity, sleep, and workout are exclusive; daily_readiness, daily_sleep, daily_stress, daily_resilience, daily_cardiovascular_age, and daily_spo2 are inclusive. For sparse or unlisted endpoints, query a wider range and select the target day. Defaults to today when no date range or nextToken is provided.'
-  ),
-  nextToken: nextToken.optional().describe('Pagination cursor returned by a previous Oura response.'),
-  fields: fields.optional().describe('Comma-separated fields to request from Oura. Omit for all fields.'),
-  includeAllPages: z.boolean().optional().describe('When true, follow next_token up to maxPages. Defaults to false.'),
-  maxPages: maxPages.optional().describe('Maximum pages to fetch when includeAllPages is true. Defaults to 3 and is capped at 10.'),
-};
-
 const collectionInputShape: Record<string, z.ZodTypeAny> = {
   nextToken: nextToken.optional().describe('Pagination cursor returned by a previous Oura response.'),
   fields: fields.optional().describe('Comma-separated fields to request from Oura. Omit for all fields.'),
@@ -63,14 +52,19 @@ const collectionInputShape: Record<string, z.ZodTypeAny> = {
   maxPages: maxPages.optional().describe('Maximum pages to fetch when includeAllPages is true. Defaults to 3 and is capped at 10.'),
 };
 
+const dateCollectionInputShape: Record<string, z.ZodTypeAny> = {
+  startDate: dateOrDateTime.optional().describe('Inclusive start date or datetime. Defaults to 7 days ago when no date range or nextToken is provided.'),
+  endDate: dateOrDateTime.optional().describe(
+    'End date or datetime. Oura semantics vary by endpoint: daily_activity, sleep, and workout are exclusive; daily_readiness, daily_sleep, daily_stress, daily_resilience, daily_cardiovascular_age, and daily_spo2 are inclusive. For sparse or unlisted endpoints, query a wider range and select the target day. Defaults to today when no date range or nextToken is provided.'
+  ),
+  ...collectionInputShape,
+};
+
 const timeSeriesInputShape: Record<string, z.ZodTypeAny> = {
   startDatetime: dateTime.optional().describe('Inclusive ISO-8601 start datetime.'),
   endDatetime: dateTime.optional().describe('Exclusive ISO-8601 end datetime.'),
   latest: z.boolean().optional().describe('When true, return the most recent sample. Defaults to true when no datetime range or nextToken is provided.'),
-  nextToken: nextToken.optional().describe('Pagination cursor returned by a previous Oura response.'),
-  fields: fields.optional().describe('Comma-separated fields to request from Oura. Omit for all fields.'),
-  includeAllPages: z.boolean().optional().describe('When true, follow next_token up to maxPages. Defaults to false.'),
-  maxPages: maxPages.optional().describe('Maximum pages to fetch when includeAllPages is true. Defaults to 3 and is capped at 10.'),
+  ...collectionInputShape,
 };
 
 const documentInputShape: Record<string, z.ZodTypeAny> = {
@@ -99,8 +93,6 @@ const endpoints: EndpointDefinition[] = [
   { name: 'ring_battery_level', description: 'Time-series ring battery level samples', kind: 'timeSeries' },
 ];
 
-const endpointByName = new Map(endpoints.map((endpoint) => [endpoint.name, endpoint]));
-
 export class OuraProvider {
   private server: McpServer;
   private auth: OuraAuth;
@@ -126,14 +118,9 @@ export class OuraProvider {
   }
 
   private async fetchOuraData(endpointName: string, params: QueryParams = {}, documentIdValue?: string): Promise<unknown> {
-    const endpoint = endpointByName.get(endpointName);
-    if (!endpoint) {
-      throw new Error(`Unsupported Oura endpoint: ${endpointName}`);
-    }
-
     const headers = await this.auth.getHeaders();
     const documentPath = documentIdValue ? `/${encodeURIComponent(documentIdValue)}` : '';
-    const url = new URL(`${this.auth.getBaseUrl()}/usercollection/${endpoint.name}${documentPath}`);
+    const url = new URL(`${this.auth.getBaseUrl()}/usercollection/${endpointName}${documentPath}`);
 
     for (const [key, value] of Object.entries(params)) {
       if (value === undefined || value === '') {
@@ -146,7 +133,7 @@ export class OuraProvider {
 
     const response = await fetch(url.toString(), { headers });
     if (!response.ok) {
-      throw await this.toOuraError(endpoint.name, response);
+      throw await this.toOuraError(endpointName, response);
     }
 
     return response.json();
