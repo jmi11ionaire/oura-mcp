@@ -4,7 +4,7 @@ A [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server for ac
 
 ## Prerequisites
 
-- Node.js v18+
+- Node.js 24
 - An Oura account with a Personal Access Token or OAuth2 access token
 
 ## Installation

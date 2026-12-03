@@ -38,14 +38,10 @@ export function createHttpServer(options: HttpServerOptions): Server {
 
 async function handleRequest(req: IncomingMessage, res: ServerResponse, options: HttpServerOptions): Promise<void> {
   if (req.url === '/health' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify(healthBody()));
+    sendJson(res, 200, healthBody());
     return;
   }
 
-  // MCP endpoint — matches:
-  //   /mcp              (requires Bearer token header)
-  //   /<secret>/mcp     (secret path = auth, no header needed — for Claude.ai connector)
   let pathname: string;
   try {
     pathname = new URL(req.url || '/', `http://${req.headers.host}`).pathname;
@@ -58,10 +54,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, options:
   const isSecretMcp = isSecretPath(pathname, options.remoteAuth);
 
   if (isDirectMcp || isSecretMcp) {
-    // Secret-path requests are pre-authenticated; direct requests need header auth
     if (isDirectMcp && !isAuthorizedDirectRequest(req, options.remoteAuth)) {
-      res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ error: 'Unauthorized' }));
+      sendJson(res, 401, { error: 'Unauthorized' });
       return;
     }
 
@@ -88,11 +82,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, options:
       return;
     }
 
-    res.writeHead(405, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ error: 'Method not allowed. Use POST for MCP requests.' }));
+    sendJson(res, 405, { error: 'Method not allowed. Use POST for MCP requests.' });
     return;
   }
 
-  res.writeHead(404, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify({ error: 'Not found' }));
+  sendJson(res, 404, { error: 'Not found' });
 }
