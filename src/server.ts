@@ -10,18 +10,13 @@ const remoteAuth = remoteAuthConfig();
 const config = {
   auth: {
     personalAccessToken: process.env.OURA_PERSONAL_ACCESS_TOKEN || '',
-    clientId: process.env.OURA_CLIENT_ID || '',
-    clientSecret: process.env.OURA_CLIENT_SECRET || '',
   },
-  debug: process.env.OURA_MCP_DEBUG === '1',
+  debug: process.env.OURA_DEBUG === 'true',
 };
 
 function validateConfig() {
-  const { personalAccessToken, clientId, clientSecret } = config.auth;
-  if (!personalAccessToken && (!clientId || !clientSecret)) {
-    throw new Error(
-      'Either OURA_PERSONAL_ACCESS_TOKEN or both OURA_CLIENT_ID and OURA_CLIENT_SECRET must be provided'
-    );
+  if (!config.auth.personalAccessToken) {
+    throw new Error('OURA_PERSONAL_ACCESS_TOKEN must be provided');
   }
 }
 

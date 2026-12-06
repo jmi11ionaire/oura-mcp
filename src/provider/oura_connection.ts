@@ -37,10 +37,6 @@ export class OuraAuth {
       await this.refreshTokens();
     }
 
-    if (!this.tokens.accessToken) {
-      throw new Error('Not authenticated: no Oura access token is available.');
-    }
-
     return {
       Authorization: `Bearer ${this.tokens.accessToken}`,
       Accept: 'application/json',
@@ -60,10 +56,6 @@ export class OuraAuth {
   }
 
   private async refreshTokens(): Promise<void> {
-    if (!this.tokens.refreshToken) {
-      throw new Error('No Oura refresh token available.');
-    }
-
     if (!this.clientId || !this.clientSecret) {
       throw new Error('OURA_CLIENT_ID and OURA_CLIENT_SECRET are required to refresh OAuth tokens.');
     }
@@ -76,7 +68,7 @@ export class OuraAuth {
       },
       body: new URLSearchParams({
         grant_type: 'refresh_token',
-        refresh_token: this.tokens.refreshToken,
+        refresh_token: this.tokens.refreshToken!,
         client_id: this.clientId,
         client_secret: this.clientSecret,
       }),

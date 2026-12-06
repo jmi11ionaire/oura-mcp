@@ -17,7 +17,7 @@ async function main() {
   const serverPath = join(__dirname, 'build/index.js');
   
   const transport = new StdioClientTransport({
-    command: '/opt/homebrew/bin/node',
+    command: process.execPath,
     args: [serverPath],
     env: {
       OURA_PERSONAL_ACCESS_TOKEN: process.env.OURA_PERSONAL_ACCESS_TOKEN,
