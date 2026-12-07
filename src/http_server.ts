@@ -8,7 +8,7 @@ import { healthBody } from './health.js';
 type HttpServerOptions = {
   remoteAuth: RemoteAuthConfig;
   config: {
-    auth: { personalAccessToken: string; clientId: string; clientSecret: string };
+    auth: { personalAccessToken: string };
     debug: boolean;
   };
 };
@@ -64,8 +64,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, options:
       // from replacing each other's transport on the shared Server instance.
       const provider = new OuraProvider({
         personalAccessToken: options.config.auth.personalAccessToken,
-        clientId: options.config.auth.clientId,
-        clientSecret: options.config.auth.clientSecret,
         debug: options.config.debug,
       });
       const mcpServer = provider.getServer();

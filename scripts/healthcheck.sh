@@ -33,7 +33,6 @@ fail() { printf '  \033[31mFAIL\033[0m  %s\n' "$1"; FAIL=$((FAIL+1)); }
 skip() { printf '  \033[33mSKIP\033[0m  %s\n' "$1"; SKIP=$((SKIP+1)); }
 head_() { printf '\n\033[1m%s\033[0m\n' "$1"; }
 
-# Resolve PAT: explicit env wins, else .env
 if [ -z "${OURA_PAT:-}" ] && [ -f .env ]; then
   OURA_PAT="$(grep -h '^OURA_PERSONAL_ACCESS_TOKEN=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'"' \r')"
 fi
@@ -110,7 +109,7 @@ else
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"hc","version":"1"}}}' \
     '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
     | OURA_PERSONAL_ACCESS_TOKEN="$OURA_PAT" node build/index.js 2>/dev/null \
-    | tail -1 | jq -r '.result.tools | length' 2>/dev/null)"
+    | tail -1 | jq -r '[.result.tools[].name | select(startswith("get_"))] | length' 2>/dev/null)"
   if [ "$COUNT" = "$EXPECT_TOOLS" ]; then
     pass "$COUNT tools"
   else
@@ -139,20 +138,21 @@ CFG="$HOME/Library/Application Support/Claude/claude_desktop_config.json"
 if [ ! -f "$CFG" ]; then
   skip "config not found (not this machine?)"
 else
-  CFG_PATH="$(python3 -c "
+  CFG_PATH=
+  CFG_TOK=
+  {
+    IFS= read -r CFG_PATH
+    IFS= read -r CFG_TOK
+  } < <(python3 -c "
 import json,sys
 try:
     c=json.load(open(sys.argv[1]))['mcpServers']['oura-mcp']
     print(c['args'][0])
-except Exception: print('')
-" "$CFG" 2>/dev/null)"
-  CFG_TOK="$(python3 -c "
-import json,sys
-try:
-    c=json.load(open(sys.argv[1]))['mcpServers']['oura-mcp']
     print(c.get('env',{}).get('OURA_PERSONAL_ACCESS_TOKEN',''))
-except Exception: print('')
-" "$CFG" 2>/dev/null)"
+except Exception:
+    print()
+    print()
+" "$CFG" 2>/dev/null)
 
   if [ -z "$CFG_PATH" ]; then
     fail "no oura-mcp entry in Claude Desktop config"
@@ -183,7 +183,7 @@ else
       -H 'Content-Type: application/json' \
       -H 'Accept: application/json, text/event-stream' \
       -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' 2>/dev/null \
-    | grep '^data: ' | sed 's/^data: //' | jq -r '.result.tools | length' 2>/dev/null)"
+    | grep '^data: ' | sed 's/^data: //' | jq -r '[.result.tools[].name | select(startswith("get_"))] | length' 2>/dev/null)"
   if [ "$RCOUNT" = "$EXPECT_TOOLS" ]; then
     pass "$RCOUNT tools -- at parity with local"
   else

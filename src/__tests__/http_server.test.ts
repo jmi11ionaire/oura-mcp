@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import { createHttpServer } from '../http_server.js';
 
 const remoteAuth = { bearerToken: 'b'.repeat(40), secretPath: 's'.repeat(40) };
-const config = { auth: { personalAccessToken: 'x', clientId: '', clientSecret: '' }, debug: false };
+const config = { auth: { personalAccessToken: 'x' }, debug: false };
 
 // Raw socket request so no client library normalises the path or headers.
 function raw(port: number, request: string): Promise<{ status: number; headers: string; body: string }> {
