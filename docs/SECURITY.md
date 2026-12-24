@@ -31,14 +31,18 @@ The container runs as the unprivileged `node` user with no volume (`Dockerfile`)
 
 1. **Someone else reading a person's health data.** Anyone with a secret-path URL or bearer token reads that person's full Oura history until the secret is rotated. The URL is the credential, so wherever it's pasted matters.
 2. **Amanda's data reaching Jesse's Sheet, or the reverse.** Guarded by separate Fly apps with separate secrets and by `FITSYNC_INBOX_ENABLED`, both checked by `scripts/smoke.mjs`.
-3. **Junk or hostile rows in Jesse's FitSync Inbox.** The Apps Script URL is in this public repo. Whether it accepts a write without a token depends on the Apps Script, which lives outside this repo.
+3. **The leftover inbox tool.** `bank_inbox_entry` posts to an Apps Script URL that is in this public repo, with no token. Jesse no longer uses that inbox (see "Accepted risks").
 4. **A leaked Oura token.** It reads everything Oura holds for that person and doesn't expire on its own.
 
 ## Accepted risks
 
-[NEEDS JESSE'S ANSWERS: inbox token, secret-path URL storage and rotation, Amanda and the operator, legacy Oura tokens.]
+Jesse confirmed these on 2026-12-24.
+
+- Each secret-path URL lives only in that person's Claude connector settings and Jesse's password manager. There is no rotation schedule; a URL is rotated only if it leaks.
+- Amanda accepts that Jesse, as the Fly operator, can read her Oura data through her app's secrets.
+- Both apps keep their legacy personal access tokens until Oura stops accepting them, then move to OAuth. `src/index.ts` already supports OAuth for the local server.
+- Jesse no longer uses the FitSync Apps Script inbox. `bank_inbox_entry` is a leftover from that setup, still registered on `oura-mcp-jesse`, and still posts to that endpoint.
 
 ## Open questions
 
-- Does the FitSync Apps Script refuse an inbox write without a token? `oura-mcp-jesse` has no `FITSYNC_INBOX_TOKEN` secret, so the tool sends none.
-- Oura deprecated personal access tokens in December 2025 (FitSync's `docs/PARTNER_ONBOARDING.md`). Both apps still use one. Replacing them means moving the HTTP server to OAuth, which `src/index.ts` already supports for the local server.
+- Remove `bank_inbox_entry`, `src/provider/fitsync_inbox.ts` and `FITSYNC_INBOX_ENABLED`, since the inbox is no longer used. Until then, the Apps Script URL stays in this public repo and the tool sends no token.
