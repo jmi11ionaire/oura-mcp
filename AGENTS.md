@@ -4,9 +4,9 @@
 - **Ship work through the batch PR, not issues.** This repo has no issue tracker. Design questions go in the batch PR description.
 
 ## Checking work
-- `scripts/check.sh` runs the build, the unit tests and a smoke test of both deployments. `--fast` skips the smoke test; the Stop hook on Jesse's Macs always runs fast.
-- The `verify` skill (`.claude/skills/verify/SKILL.md`) checks a change on a local server with made-up credentials, as Jesse's app and as Amanda's.
-- Read `docs/SECURITY.md` before changing auth, secrets, the tool list, the FitSync inbox tool or either Fly config.
+- `scripts/check.sh` runs the build, the unit tests and a smoke test of the built server. `--fast` skips the smoke test; the Stop hook on Jesse's Macs always runs fast.
+- The `verify` skill (`.claude/skills/verify/SKILL.md`) checks a change on a local server with made-up credentials. Jesse's and Amanda's apps share the same settings, so one check covers both.
+- Read `docs/SECURITY.md` before changing auth, secrets, the tool list or either Fly config.
 - `docs/agent-checks.md` explains how Jesse changes these files.
 
 ## PR workflow

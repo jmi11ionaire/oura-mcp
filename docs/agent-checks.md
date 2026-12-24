@@ -4,8 +4,8 @@ Three files tell every agent how to check oura-mcp work. They live in this repo,
 
 | File | What it does | Who reads it |
 | --- | --- | --- |
-| `scripts/check.sh` | Builds (the TypeScript typecheck), runs the unit tests, then runs `scripts/smoke.mjs`, which starts the server as your app and as Amanda's and checks what each exposes. `--fast` skips the smoke test. | You. Claude Code's Stop hook on your Macs, before a session finishes with changes; that run is always fast. `--full` forces the smoke test. Cloud and Codex agents, because your global rules tell them to run it. |
-| `.claude/skills/verify/SKILL.md` | Steps for checking a change on a local server with made-up credentials, for both deployments. | Claude Code, in any session in this repo on a Mac or in the cloud. It loads the skill when a change needs checking, or when you type `/verify`. |
+| `scripts/check.sh` | Builds (the TypeScript typecheck), runs the unit tests, then runs `scripts/smoke.mjs`, which starts the built server and checks what it exposes. `--fast` skips the smoke test. | You. Claude Code's Stop hook on your Macs, before a session finishes with changes; that run is always fast. `--full` forces the smoke test. Cloud and Codex agents, because your global rules tell them to run it. |
+| `.claude/skills/verify/SKILL.md` | Steps for checking a change on a local server with made-up credentials. | Claude Code, in any session in this repo on a Mac or in the cloud. It loads the skill when a change needs checking, or when you type `/verify`. |
 | `docs/SECURITY.md` | The threat model: what the server holds, who can reach it, what matters, what you accept. | Agents changing auth, secrets, tools or the Fly configs, because `AGENTS.md` points them to it. Review threads, when you ask for a security review. |
 
 ## How a change reaches the agents
@@ -70,5 +70,5 @@ This repo is public, so a tracked `.env` would publish your Oura token. This add
 The same flow works for both: branch, edit, check, batch PR.
 
 - **The verify skill.** Edit the numbered steps in plain English. Keep step 4, "Steps only Jesse can do", current, because agents use it to decide what to report as not tested. To check your edit, start a new Claude Code session in the worktree and type `/verify`. It should follow your new steps.
-- **The smoke test.** When the two deployments should differ in a new way, add the setting to the `deployments` list in `scripts/smoke.mjs` and a check for it, so both apps keep getting tested.
-- **The threat model.** When an answer changes, such as moving off personal access tokens or adding an inbox token, update the matching table row and "Accepted risks". Move a settled question out of "Open questions". To check it, ask a fresh session to review a recent change against `docs/SECURITY.md` and see whether it uses your new wording.
+- **The smoke test.** If you ever give your app and Amanda's different settings, make `scripts/smoke.mjs` start the server once with each and check what differs, so both apps keep getting tested.
+- **The threat model.** When an answer changes, such as moving off personal access tokens, update the matching table row and "Accepted risks". Put anything still undecided under an "Open questions" heading. To check it, ask a fresh session to review a recent change against `docs/SECURITY.md` and see whether it uses your new wording.
