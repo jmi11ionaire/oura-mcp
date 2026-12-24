@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One command for the checks CI's Checks job runs, plus a smoke test of both deployments.
+# One command for the checks CI's Checks job runs, plus a smoke test of the built server.
 # Works on a Mac and in a Linux cloud VM. Exits non-zero when any step fails.
 #   scripts/check.sh          build, unit tests, and the smoke test (a few seconds in all)
 #   scripts/check.sh --fast   build and unit tests only
 #   scripts/check.sh --full   everything, even when the Stop hook runs it
 # On Jesse's Macs, Claude Code's Stop hook (on-stop.sh in dotfiles) runs this file with no arguments whenever
-# the tree has changes. That run is fast. The smoke test starts two local servers, so it stays out of the hook.
+# the tree has changes. That run is fast. The smoke test starts a local server, so it stays out of the hook.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -47,7 +47,7 @@ summary+=("unit tests passed")
 if $fast; then
   summary+=("smoke test skipped (fast run)")
 else
-  step "Smoke test: Jesse's and Amanda's servers"
+  step "Smoke test: the built server"
   node scripts/smoke.mjs
   summary+=("smoke test passed")
 fi

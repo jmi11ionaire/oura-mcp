@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Starts the built HTTP server (build/server.js) twice, once as Jesse's Fly app and once as Amanda's,
-// and checks what each one exposes. Uses made-up credentials and never calls Oura or the FitSync inbox:
-// it only asks for /health and the tool list.
+// Starts the built HTTP server (build/server.js) and checks what it exposes. Jesse's and Amanda's Fly apps
+// run the same image with the same settings and differ only in their secrets, so one run covers both.
+// Uses made-up credentials and never calls Oura: it only asks for /health and the tool list.
 //   node scripts/smoke.mjs        (run npm run build first; scripts/check.sh does both)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -15,12 +15,6 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const serverJs = join(repo, 'build', 'server.js');
 const OURA_TOOLS = 35;
-
-// The same FITSYNC_INBOX_ENABLED values as fly.toml and fly.amanda.toml.
-const deployments = [
-  { name: 'jesse', inbox: '1' },
-  { name: 'amanda', inbox: '0' },
-];
 
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -60,10 +54,10 @@ function expect(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-async function check({ name, inbox }) {
+async function check() {
   const port = await freePort();
-  const token = `smoke-bearer-${name}-`.padEnd(40, 'x');
-  const secretPath = `smoke-path-${name}-`.padEnd(40, 'y');
+  const token = 'smoke-bearer-'.padEnd(40, 'x');
+  const secretPath = 'smoke-path-'.padEnd(40, 'y');
   const base = `http://127.0.0.1:${port}`;
   // Run from an empty folder so dotenv finds no .env and nothing real leaks in.
   const cwd = mkdtempSync(join(tmpdir(), 'oura-smoke-'));
@@ -76,7 +70,6 @@ async function check({ name, inbox }) {
       OURA_PERSONAL_ACCESS_TOKEN: 'smoke-not-a-real-token',
       MCP_AUTH_TOKEN: token,
       MCP_SECRET_PATH: secretPath,
-      FITSYNC_INBOX_ENABLED: inbox,
     },
     stdio: ['ignore', 'ignore', 'pipe'],
   });
@@ -95,20 +88,16 @@ async function check({ name, inbox }) {
     expect(wrongPath.status === 404, `a wrong secret path returned ${wrongPath.status}, not 404`);
 
     const tools = await listTools(`${base}/mcp`, { Authorization: `Bearer ${token}` });
-    const names = tools.map((t) => t.name);
-    const oura = tools.filter((t) => t.name !== 'bank_inbox_entry');
-    expect(oura.length === OURA_TOOLS, `expected ${OURA_TOOLS} Oura tools, got ${oura.length}`);
-    const writable = oura.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name);
-    expect(writable.length === 0, `Oura tools not marked read-only: ${writable.join(', ')}`);
-    const hasInbox = names.includes('bank_inbox_entry');
-    expect(hasInbox === (inbox === '1'), `bank_inbox_entry is ${hasInbox ? 'present' : 'missing'} on ${name}'s server`);
+    expect(tools.length === OURA_TOOLS, `expected ${OURA_TOOLS} tools, got ${tools.length}`);
+    const writable = tools.filter((t) => t.annotations?.readOnlyHint !== true).map((t) => t.name);
+    expect(writable.length === 0, `tools not marked read-only: ${writable.join(', ')}`);
 
     const viaPath = await listTools(`${base}/${secretPath}/mcp`);
     expect(viaPath.length === tools.length, 'the secret-path URL lists different tools from the bearer URL');
 
-    return `${name}: ${oura.length} read-only Oura tools, bank_inbox_entry ${hasInbox ? 'on' : 'off'}`;
+    return `${tools.length} read-only Oura tools through both the bearer token and the secret path`;
   } catch (err) {
-    throw new Error(`${name}: ${err.message}${stderr ? `\nserver stderr:\n${stderr}` : ''}`);
+    throw new Error(`${err.message}${stderr ? `\nserver stderr:\n${stderr}` : ''}`);
   } finally {
     child.kill();
     rmSync(cwd, { recursive: true, force: true });
@@ -116,7 +105,7 @@ async function check({ name, inbox }) {
 }
 
 try {
-  for (const d of deployments) console.log(await check(d));
+  console.log(await check());
 } catch (err) {
   console.error(err.message);
   process.exit(1);
