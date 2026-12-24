@@ -1,7 +1,6 @@
 import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { OuraProvider } from './provider/oura_provider.js';
-import { registerFitSyncInboxTool } from './provider/fitsync_inbox.js';
 import { isAuthorizedDirectRequest, isSecretPath, RemoteAuthConfig } from './remote_auth.js';
 import { healthBody } from './health.js';
 
@@ -67,9 +66,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse, options:
         debug: options.config.debug,
       });
       const mcpServer = provider.getServer();
-      if (process.env.FITSYNC_INBOX_ENABLED === '1') {
-        registerFitSyncInboxTool(mcpServer);
-      }
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
       });

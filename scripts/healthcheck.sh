@@ -14,7 +14,6 @@
 # Env:
 #   OURA_PAT   Oura personal access token. Falls back to .env if unset.
 #   MCP_URL    Full remote MCP endpoint incl. secret path. Optional.
-#   FITSYNC_URL  FitSync web app exec URL. Optional.
 #   EXPECT_TOOLS Expected read-only Oura tool count (default 35).
 #
 # Exits non-zero if any check fails. Skipped checks do not fail the run.
@@ -188,19 +187,6 @@ else
     pass "$RCOUNT tools -- at parity with local"
   else
     fail "remote has '${RCOUNT:-none}' tools, expected $EXPECT_TOOLS -- redeploy: npm run deploy"
-  fi
-fi
-
-# --------------------------------------------------------------- fitsync
-head_ "FitSync web app"
-if [ -z "${FITSYNC_URL:-}" ]; then
-  skip "FITSYNC_URL unset"
-else
-  V="$(curl -sL -m 30 "$FITSYNC_URL?action=version" 2>/dev/null)"
-  if echo "$V" | grep -q '"version"'; then
-    pass "$(echo "$V" | tr -d '{}"')"
-  else
-    fail "no version JSON returned (stale deployment or HTML error page)"
   fi
 fi
 
