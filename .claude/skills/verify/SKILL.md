@@ -15,7 +15,7 @@ Never use production, real data or real credentials for this. Don't read `.env`,
 
 ```sh
 scripts/check.sh --fast   # build and unit tests, a few seconds; use while you iterate
-scripts/check.sh          # adds the smoke test of both deployments; run once at the end
+scripts/check.sh          # adds the smoke test of the built server; run once at the end
 ```
 
 The smoke test (`scripts/smoke.mjs`) starts the built server with made-up credentials and checks `/health`, that a missing or wrong token gets 401, that a wrong secret path gets 404, and that the server lists exactly 35 tools, all read-only. If you add or remove an Oura tool on purpose, update `OURA_TOOLS` in `scripts/smoke.mjs` and `EXPECT_TOOLS` in `scripts/healthcheck.sh`.
