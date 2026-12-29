@@ -34,11 +34,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
-      # Actions minutes: a pull request builds the production image only when it changes
-      # one of the image's inputs below. Code changes are already built and tested by the
-      # other jobs, and pushes to the default branch always build the image, which deploys
-      # wait for. If the PR's file list can't be read, it builds.
+      # Actions minutes: pull requests and pushes to the default branch build the
+      # production image only when they change one of the image's inputs below. Code
+      # changes are already built and tested by the checks job. If the changed file list
+      # can't be read or is empty (or on workflow_dispatch), it builds.
       - name: Does this change need the image build?
         id: image-inputs
         env:
@@ -49,6 +51,8 @@ jobs:
           image=true
           if [ -n "$PR" ] && files=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[].filename'); then
             if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qE "$NEEDS"; then image=false; fi
+          elif [ -z "$PR" ] && [ "$GITHUB_EVENT_NAME" = "push" ] && git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            if files=$(git diff --name-only HEAD^1 HEAD) && [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qE "$NEEDS"; then image=false; fi
           fi
           echo "image=$image" >>"$GITHUB_OUTPUT"
           echo "Production image build: $image"
@@ -66,6 +70,14 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Upload build output
+        if: steps.image-inputs.outputs.image == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: oura-mcp-build
+          path: build/
+          retention-days: 1
+
   image:
     name: Production image
     needs: checks
@@ -75,17 +87,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - run: npm ci --no-audit --no-fund
-
       # The Dockerfile copies the compiled build/ folder, the same way npm run deploy
-      # builds before fly deploy, so compile first.
-      - name: Build
-        run: npm run build
+      # builds before fly deploy, so reuse the build output from the checks job.
+      - uses: actions/download-artifact@v8
+        with:
+          name: oura-mcp-build
+          path: build/
+
+      - uses: docker/setup-buildx-action@v4
 
       - name: Build the production image
-        run: docker build -t oura-mcp:ci .
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: oura-mcp:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
