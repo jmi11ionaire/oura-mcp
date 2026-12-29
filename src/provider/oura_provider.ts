@@ -133,7 +133,7 @@ export class OuraProvider {
 
     const response = await fetch(url.toString(), { headers });
     if (!response.ok) {
-      throw await this.toOuraError(endpointName, response);
+      throw this.toOuraError(endpointName, response);
     }
 
     return response.json();
@@ -345,7 +345,7 @@ export class OuraProvider {
     };
   }
 
-  private async toOuraError(endpointName: string, response: Response): Promise<Error> {
+  private toOuraError(endpointName: string, response: Response): Error {
     const retryAfter = response.headers.get('retry-after');
     const retryMessage = retryAfter ? ` Retry after ${retryAfter} seconds.` : '';
 

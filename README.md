@@ -60,7 +60,7 @@ Add to Claude Desktop's config (Settings → Developer → Edit Config):
 ```json
 {
   "mcpServers": {
-    "oura": {
+    "oura-mcp": {
       "command": "node",
       "args": ["/absolute/path/to/oura-mcp/build/index.js"],
       "env": { "OURA_PERSONAL_ACCESS_TOKEN": "your_token" }
