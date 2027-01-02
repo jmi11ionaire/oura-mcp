@@ -25,7 +25,7 @@ Two Fly apps run the same image with the same settings: `oura-mcp-jesse` (`fly.t
 
 Every tool is a read-only Oura tool marked `readOnlyHint`; nothing the server exposes writes anywhere (checked by `scripts/smoke.mjs`).
 
-The container runs as the unprivileged `node` user with no volume (`Dockerfile`). A nightly CI job runs `npm audit` on production dependencies (`.github/workflows/deps-watch.yml`).
+The container runs as the unprivileged `node` user with no volume (`Dockerfile`). A weekly CI job (Mondays) runs `npm audit` on production dependencies (`.github/workflows/deps-watch.yml`).
 
 ## What matters most
 
